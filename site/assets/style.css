@@ -169,3 +169,20 @@ body.admin {
 .admin .stat span, .admin .nav a { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; }
 .admin .small { font-size: 14px; }
 .admin .check { font-size: 17px; }
+
+/* Homepage: keep the invite together and center it on tall screens */
+.page.home { align-items: center; }
+.frame.home { min-height: 0; padding: 28px 0 24px; gap: 0; }
+.frame.home .watercolor { margin-top: 22px; }
+.frame.home .footnote { margin-top: 10px; }
+@media (min-width: 700px) {
+  .frame.home { max-width: 640px; }
+  .invite .names { font-size: 68px; }
+  .invite .lede, .invite .split > div { font-size: 22px; }
+  .invite .split { max-width: 520px; }
+  .invite .split small { font-size: 16px; }
+  .invite .follow { font-size: 23px; }
+  .invite .count { font-size: 15px; }
+  .invite .count b { font-size: 34px; }
+  .frame.home .footnote { font-size: 12px; }
+}
