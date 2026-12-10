@@ -1,6 +1,6 @@
 # wedding.baijbone.com
 
-A static site on Cloudflare Pages, with data in Supabase (project `wedding`, ref `lnaujwbhfimlohimwxdm`).
+A static site on Cloudflare Pages (project `baijbone-wedding`, deployed from GitHub), with data in Supabase (project `wedding`, ref `lnaujwbhfimlohimwxdm`).
 
 - `/`: the homepage with the date and a countdown (reads `site_settings`)
 - `/plan/`: decisions and guests, for planners who sign in with Google
@@ -32,45 +32,13 @@ There's no build step. The `site/` folder is uploaded exactly as it is.
    - **Site URL**: `https://wedding.baijbone.com`
    - **Redirect URLs** → **Add URL**: `https://wedding.baijbone.com/plan/`
 
-## 2. Put the site on Cloudflare (one time)
+## 2. Deploying
 
-You need Node.js. Open **Terminal** and run:
+The Cloudflare Pages project **baijbone-wedding** is connected to this repo. Every push to `main` deploys to https://wedding.baijbone.com (and https://baijbone-wedding.pages.dev). Pushes to any other branch get their own preview address.
 
-```bash
-node -v
-```
+Pages settings: no framework, no build command, output directory `site`.
 
-If it prints a version like `v22.x`, skip ahead. If it says "command not found", install Node with Homebrew:
-
-```bash
-brew install node
-```
-
-Then, from the folder that holds this README:
-
-```bash
-cd ~/Downloads/wedding-site        # or wherever you unzipped it
-npx wrangler login                 # opens a browser; approve access to your Cloudflare account
-npx wrangler pages project create wedding --production-branch main
-npx wrangler pages deploy site --project-name wedding --branch main
-```
-
-The last command prints a `https://wedding-xxxx.pages.dev` address. The site is live there now.
-
-### Point wedding.baijbone.com at it
-
-1. Go to https://dash.cloudflare.com and open **Workers & Pages → wedding → Custom domains → Set up a custom domain**.
-2. Type `wedding.baijbone.com`, then **Continue → Activate domain**. baijbone.com is already on Cloudflare, so it adds the DNS record for you. It's usually live within a few minutes.
-
-## 3. Updating the site later
-
-After changing any file in `site/`, run this from the same folder:
-
-```bash
-npx wrangler pages deploy site --project-name wedding --branch main
-```
-
-## 4. Everyday admin (Supabase → SQL Editor → New query → Run)
+## 3. Everyday admin (Supabase → SQL Editor → New query → Run)
 
 Add planners. Use the Gmail address they'll sign in with, in lowercase:
 
