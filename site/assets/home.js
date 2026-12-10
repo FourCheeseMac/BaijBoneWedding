@@ -12,9 +12,9 @@ function render(s) {
   document.getElementById('days').textContent = n >= 0 ? n : '♥';
   document.getElementById('days-label').textContent = n > 1 ? 'DAYS' : n === 1 ? 'DAY' : n === 0 ? 'TODAY!' : 'MARRIED';
 
-  const weekday = day.toLocaleDateString('en-US', { weekday: 'long' });
+  document.getElementById('weekday').textContent = day.toLocaleDateString('en-US', { weekday: 'long' });
   mount(document.getElementById('where'),
-    weekday, s.venue ? [' at ', el('strong', {}, s.venue)] : null, '. We can’t wait to celebrate with you.');
+    s.venue ? ['At ', el('strong', {}, s.venue), '. '] : null, 'We can’t wait to celebrate with you.');
 }
 
 render(fallback);
