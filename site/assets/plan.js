@@ -227,7 +227,7 @@ async function decisionScreen(id) {
           await run(supabase.from('decisions').update({ notes: notes.trim() || null }).eq('id', d.id));
           e.target.textContent = 'Saved';
         } }, 'Save notes')),
-      el('p', { class: 'small center push' }, `Picking an option marks ${d.title} as decided for all ${planners.length} planners.`));
+      el('p', { class: 'small center push' }, `Picking an option marks ${d.title} as decided for everyone.`));
   }
   draw();
 }

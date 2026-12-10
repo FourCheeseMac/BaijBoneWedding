@@ -141,3 +141,31 @@ section > .row { border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
 .guest-row + .guest-row { border-top: 1px solid var(--rule-soft); }
 .guest-row .who { font-family: var(--serif); font-size: 21px; font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Admin pages (/plan): plain background, heavier sans-serif, higher contrast */
+body.admin {
+  --ink: #2E3D24;
+  --ink-dark: #1C2716;
+  --muted: #4A5544;
+  --rule: #C9CEC2;
+  background: #FAFAF8;
+  color: #1F2A18;
+  font-size: 17px;
+  font-weight: 500;
+}
+.admin .h1 { font-family: var(--sans); font-weight: 600; font-size: 32px; letter-spacing: 0; text-transform: none; line-height: 1.1; }
+.admin .serif, .admin .check { font-family: var(--sans); }
+.admin .eyebrow, .admin .h2, .admin .field { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: var(--muted); }
+.admin .list-row .title { font-family: var(--sans); font-weight: 600; font-size: 17px; color: #1F2A18; }
+.admin .list-row .sub { font-size: 14px; color: var(--muted); }
+.admin .list-row.done .title { color: #6E7866; }
+.admin .btn { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; }
+.admin .btn.big { font-size: 15px; letter-spacing: 0.08em; }
+.admin .chip { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; }
+.admin .pill { font-weight: 600; }
+.admin .input, .admin .textarea { border-color: #B4BAAC; font-size: 17px; }
+.admin .card { border-color: #C9CEC2; }
+.admin .stat b { font-family: var(--sans); font-weight: 600; font-size: 26px; }
+.admin .stat span, .admin .nav a { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; }
+.admin .small { font-size: 14px; }
+.admin .check { font-size: 17px; }
