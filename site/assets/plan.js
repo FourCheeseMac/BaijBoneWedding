@@ -25,7 +25,7 @@ function header() {
 }
 function nav(current) {
   return el('nav', { class: 'nav push', 'aria-label': 'Sections' },
-    el('a', { href: '#/', 'aria-current': current === 'decisions' ? 'page' : null }, 'DECISIONS'),
+    el('a', { href: '#/', 'aria-current': current === 'decisions' ? 'page' : null }, 'THE PLAN'),
     el('a', { href: '#/guests', 'aria-current': current === 'guests' ? 'page' : null }, 'GUESTS'));
 }
 function backLink(href, label, icon = icons.back) {
@@ -43,12 +43,36 @@ async function run(promise) {
 
 // ---------- screens ----------
 async function decisionsScreen() {
-  const decisions = await run(supabase.from('decisions')
-    .select('id, title, picked_option, decide_by, owners, sort, created_at, options!options_decision_id_fkey(id, name)')
+  const items = await run(supabase.from('decisions')
+    .select('id, kind, title, picked_option, done_at, decide_by, owners, sort, created_at, options!options_decision_id_fkey(id, name)')
     .order('sort').order('created_at'));
-  const decided = decisions.filter((d) => d.picked_option).length;
-  const pct = decisions.length ? Math.round((decided / decisions.length) * 100) : 0;
+  const decide = items.filter((d) => d.kind !== 'todo');
+  const todo = items.filter((d) => d.kind === 'todo');
+  const complete = decide.filter((d) => d.picked_option).length + todo.filter((d) => d.done_at).length;
+  const pct = items.length ? Math.round((complete / items.length) * 100) : 0;
   const left = settings ? daysUntil(settings.wedding_date) : null;
+
+  const decideRow = (d) => {
+    const picked = d.options.find((o) => o.id === d.picked_option);
+    const n = d.options.length;
+    const sub = picked ? picked.name : n ? `${n} option${n === 1 ? '' : 's'}` : d.decide_by ? `Decide by ${shortDate(d.decide_by)}` : 'No options yet';
+    return el('a', { class: 'list-row', href: `#/d/${d.id}` },
+      el('span', { class: 'stack', style: 'gap: 0; min-width: 0' }, el('span', { class: 'title' }, d.title), el('span', { class: 'sub' }, sub)),
+      chip(statusOf(d)));
+  };
+  const todoRow = (d) => {
+    const done = !!d.done_at;
+    const sub = done ? 'Done' : d.decide_by ? `Due ${shortDate(d.decide_by)}` : d.owners?.length ? d.owners.map(nameOf).join(', ') : 'Not done yet';
+    return el('div', { class: `list-row${done ? ' done' : ''}`, style: 'padding-left: 6px' },
+      checkButton(d),
+      el('a', { href: `#/d/${d.id}`, class: 'stack', style: 'gap: 0; min-width: 0; flex: 1; text-decoration: none; min-height: 44px; justify-content: center' },
+        el('span', { class: 'title' }, d.title), el('span', { class: 'sub' }, sub)));
+  };
+  const section = (title, kind, rows, empty) => el('section', { class: 'stack', style: 'gap: 6px', 'aria-label': title },
+    el('div', { class: 'row', style: 'margin-top: 4px' },
+      el('h2', { class: 'h2' }, title),
+      el('a', { class: 'btn link small', href: `#/new/${kind}` }, '+ Add')),
+    rows.length ? rows : el('p', { class: 'muted small', style: 'margin: 0' }, empty));
 
   mount(app,
     header(),
@@ -57,28 +81,70 @@ async function decisionsScreen() {
       el('a', { class: 'btn solid', href: '#/new' }, '+ New')),
     el('div', { class: 'stack' },
       el('div', { class: 'row small', style: 'font-weight: 600; font-size: 14px' },
-        el('span', {}, `${decided} of ${decisions.length} decided`),
+        el('span', {}, `${complete} of ${items.length} done`),
         left !== null ? el('span', {}, left >= 0 ? `${left} days left` : 'Married!') : null),
-      el('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Decisions made' },
+      el('div', { class: 'progress', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': 'Plan progress' },
         el('div', { style: `width: ${pct}%` }))),
-    el('div', { class: 'stack', style: 'gap: 6px' },
-      decisions.length ? decisions.map((d) => {
-        const st = statusOf(d);
-        const picked = d.options.find((o) => o.id === d.picked_option);
-        const n = d.options.length;
-        const sub = picked ? picked.name : n ? `${n} option${n === 1 ? '' : 's'}` : d.decide_by ? `Decide by ${shortDate(d.decide_by)}` : 'No options yet';
-        return el('a', { class: 'list-row', href: `#/d/${d.id}` },
-          el('span', { class: 'stack', style: 'gap: 0; min-width: 0' }, el('span', { class: 'title' }, d.title), el('span', { class: 'sub' }, sub)),
-          chip(st));
-      }) : el('p', { class: 'muted' }, 'Nothing here yet. Tap + New to add the first decision.')),
+    section('To decide', 'decide', decide.map(decideRow), 'Nothing to decide yet.'),
+    section('To do', 'todo', [...todo.filter((d) => !d.done_at), ...todo.filter((d) => d.done_at)].map(todoRow), 'Nothing to do yet.'),
     nav('decisions'));
+}
+
+function checkButton(d, after) {
+  const done = !!d.done_at;
+  const ns = 'http://www.w3.org/2000/svg';
+  const tick = document.createElementNS(ns, 'svg');
+  tick.setAttribute('width', '20'); tick.setAttribute('height', '20'); tick.setAttribute('viewBox', '0 0 24 24');
+  tick.setAttribute('fill', 'none'); tick.setAttribute('stroke', 'currentColor'); tick.setAttribute('stroke-width', '3'); tick.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('d', 'M5 12l5 5L20 7'); tick.append(p);
+  return el('button', {
+    class: 'check-btn', type: 'button', 'aria-pressed': done ? 'true' : 'false', 'aria-label': `${d.title}: ${done ? 'done' : 'not done'}`,
+    onclick: async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      e.currentTarget.disabled = true;
+      await run(supabase.from('decisions').update({ done_at: done ? null : new Date().toISOString() }).eq('id', d.id));
+      after ? after() : route();
+    }
+  }, tick);
+}
+
+async function todoScreen(d) {
+  const done = !!d.done_at;
+  let notes = d.notes || '';
+  mount(app,
+    backLink('#/', 'The plan'),
+    el('div', {},
+      el('div', { class: 'eyebrow' }, 'To do'),
+      el('h1', { class: 'h1', style: 'overflow-wrap: anywhere; margin-top: 6px' }, d.title),
+      el('div', { class: 'row', style: 'justify-content: flex-start; flex-wrap: wrap; margin-top: 10px' },
+        done ? chip('decided', 'Done') : chip('open', 'Not done'),
+        d.owners?.length ? el('span', { class: 'small' }, `Owner: ${d.owners.map(nameOf).join(', ')}`) : null,
+        d.decide_by ? el('span', { class: 'small' }, `Due ${shortDate(d.decide_by)}`) : null)),
+    el('button', { class: `btn big${done ? '' : ' solid'}`, type: 'button', onclick: async () => {
+      await run(supabase.from('decisions').update({ done_at: done ? null : new Date().toISOString() }).eq('id', d.id));
+      route();
+    } }, done ? 'Mark not done' : 'Mark done'),
+    done ? el('p', { class: 'small', style: 'margin: 0' }, `Checked off ${new Date(d.done_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`) : null,
+    el('label', { class: 'field' }, 'Notes',
+      el('textarea', { class: 'textarea', maxlength: '4000', oninput: (e) => { notes = e.target.value; } }, notes)),
+    el('div', { class: 'row' },
+      el('button', { class: 'btn danger', type: 'button', onclick: async () => {
+        if (!confirm(`Delete "${d.title}"?`)) return;
+        await run(supabase.from('decisions').delete().eq('id', d.id));
+        location.hash = '#/';
+      } }, 'Delete'),
+      el('button', { class: 'btn', type: 'button', onclick: async (e) => {
+        await run(supabase.from('decisions').update({ notes: notes.trim() || null }).eq('id', d.id));
+        e.target.textContent = 'Saved';
+      } }, 'Save notes')));
 }
 
 async function decisionScreen(id) {
   const d = await run(supabase.from('decisions')
     .select('*, options!options_decision_id_fkey(*, option_likes(email))')
     .eq('id', id).maybeSingle());
-  if (!d) return mount(app, header(), backLink('#/', 'The plan'), el('div', { class: 'error' }, 'That decision was deleted.'), nav('decisions'));
+  if (!d) return mount(app, header(), backLink('#/', 'The plan'), el('div', { class: 'error' }, 'That item was deleted.'), nav('decisions'));
+  if (d.kind === 'todo') return todoScreen(d);
   d.options.sort((a, b) => a.created_at.localeCompare(b.created_at));
   const st = statusOf(d);
   let adding = false;
@@ -166,37 +232,42 @@ async function decisionScreen(id) {
   draw();
 }
 
-function newDecisionScreen() {
-  const f = { title: '', owners: new Set([me.email]), decide_by: '', notes: '' };
+function newDecisionScreen(startKind) {
+  const f = { kind: startKind === 'todo' ? 'todo' : 'decide', title: '', owners: new Set([me.email]), decide_by: '', notes: '' };
   let error = '';
   function draw() {
+    const todo = f.kind === 'todo';
     mount(app,
       backLink('#/', 'Cancel', icons.close),
-      el('h1', { class: 'h1' }, 'New decision'),
+      el('h1', { class: 'h1' }, todo ? 'New to-do' : 'New decision'),
       el('form', { class: 'stack-lg', onsubmit: save },
-        el('label', { class: 'field' }, 'What needs deciding?',
-          el('input', { class: 'input', type: 'text', required: true, maxlength: '120', placeholder: 'Balloons', value: f.title, oninput: (e) => { f.title = e.target.value; } })),
+        el('div', { class: 'field', role: 'group', 'aria-label': 'Type' }, 'Type',
+          el('div', { class: 'seg' },
+            el('button', { class: 'btn', type: 'button', style: 'flex: 1', 'aria-pressed': todo ? 'false' : 'true', onclick: () => { f.kind = 'decide'; draw(); } }, 'To decide'),
+            el('button', { class: 'btn', type: 'button', style: 'flex: 1', 'aria-pressed': todo ? 'true' : 'false', onclick: () => { f.kind = 'todo'; draw(); } }, 'To do'))),
+        el('label', { class: 'field' }, todo ? 'What needs doing?' : 'What needs deciding?',
+          el('input', { class: 'input', type: 'text', required: true, maxlength: '120', placeholder: todo ? 'Book the hotel block' : 'Balloons', value: f.title, oninput: (e) => { f.title = e.target.value; } })),
         el('div', { class: 'field', role: 'group', 'aria-label': 'Who is on it' }, 'Who’s on it?',
           el('div', { class: 'pills' }, planners.map((p) => el('button', {
             class: 'pill', type: 'button', 'aria-pressed': f.owners.has(p.email) ? 'true' : 'false',
             onclick: () => { f.owners.has(p.email) ? f.owners.delete(p.email) : f.owners.add(p.email); draw(); }
           }, p.name)))),
-        el('label', { class: 'field' }, 'Decide by (optional)',
+        el('label', { class: 'field' }, todo ? 'Due (optional)' : 'Decide by (optional)',
           el('input', { class: 'input', type: 'date', value: f.decide_by, oninput: (e) => { f.decide_by = e.target.value; } })),
         el('label', { class: 'field' }, 'Notes',
           el('textarea', { class: 'textarea', maxlength: '4000', oninput: (e) => { f.notes = e.target.value; } }, f.notes)),
         error ? el('div', { class: 'error', role: 'alert' }, error) : null,
         el('button', { class: 'btn solid big', type: 'submit' }, 'Add to the plan')),
-      el('p', { class: 'small center' }, 'It shows up as Open. Anyone can add options to it.'));
+      el('p', { class: 'small center' }, todo ? 'It shows up under To do, ready to check off.' : 'It shows up as Open. Anyone can add options to it.'));
   }
   async function save(e) {
     e.preventDefault();
     if (!f.title.trim()) { error = 'Give it a name.'; return draw(); }
     try {
       const row = await run(supabase.from('decisions').insert({
-        title: f.title.trim(), owners: [...f.owners], decide_by: f.decide_by || null, notes: f.notes.trim() || null
+        kind: f.kind, title: f.title.trim(), owners: [...f.owners], decide_by: f.decide_by || null, notes: f.notes.trim() || null
       }).select('id').single());
-      location.hash = `#/d/${row.id}`;
+      location.hash = f.kind === 'todo' ? '#/' : `#/d/${row.id}`;
     } catch (err) { error = err.message; draw(); }
   }
   draw();
@@ -328,7 +399,7 @@ async function route() {
   const hash = location.hash.replace(/^#/, '') || '/';
   const parts = hash.split('/').filter(Boolean);
   try {
-    if (parts[0] === 'new') newDecisionScreen();
+    if (parts[0] === 'new') newDecisionScreen(parts[1]);
     else if (parts[0] === 'd' && parts[1]) await decisionScreen(parts[1]);
     else if (parts[0] === 'guests') await guestsScreen();
     else if (parts[0] === 'h' && parts[1]) await householdScreen(parts[1]);

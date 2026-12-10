@@ -116,3 +116,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .guest-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; flex-wrap: wrap; }
 .guest-row + .guest-row { border-top: 1px solid #d9ccae; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* To-do checkboxes */
+.check-btn {
+  width: 44px; height: 44px; flex-shrink: 0; border: 2px solid var(--pine); border-radius: 4px;
+  background: var(--cream); color: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.check-btn:hover { color: var(--sage); }
+.check-btn[aria-pressed="true"] { background: var(--pine); color: var(--cream); }
+.list-row.done { background: var(--picked); }
+.list-row.done .title { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
