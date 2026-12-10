@@ -157,7 +157,7 @@ async function decisionScreen(id) {
     const facts = [o.cost ? `Cost ${o.cost}` : null].filter(Boolean);
     return el('div', { class: `card${picked ? ' picked' : ''}` },
       el('div', { class: 'row', style: 'align-items: baseline' },
-        el('span', { style: 'font-weight: 600; font-size: 16px; overflow-wrap: anywhere' }, o.name),
+        el('span', { class: 'serif', style: 'font-weight: 600; font-size: 21px; line-height: 1.15; overflow-wrap: anywhere' }, o.name),
         el('span', { class: 'small', style: 'font-weight: 600; flex-shrink: 0' }, likers.length ? `Liked by ${likers.map(nameOf).join(', ')}` : 'No likes yet')),
       facts.length || link ? el('div', { class: 'small', style: 'margin-top: 2px' },
         facts.join(' · '), facts.length && link ? ' · ' : '', link ? el('a', { href: link, target: '_blank', rel: 'noopener noreferrer' }, 'Link') : null) : null,

@@ -1,26 +1,20 @@
-import { supabase, el, mount, longDate } from './ui.js';
+import { supabase, el, mount, shortDate } from './ui.js';
 
 const app = document.getElementById('app');
 const token = (location.pathname.split('/')[2] || new URLSearchParams(location.search).get('t') || '').trim();
 
 const state = { invite: null, answers: {}, plusOne: false, plusOneName: '', note: '', saving: false, error: '', justSent: false };
 
-function topbar() {
-  return el('div', { class: 'topbar eyebrow' }, el('span', {}, state.invite?.couple || 'Nate & Kori'), el('span', {}, '06.12.2027'));
-}
-
-function stamp() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const s = document.createElementNS(ns, 'svg');
-  s.setAttribute('width', '44'); s.setAttribute('height', '44'); s.setAttribute('viewBox', '0 0 44 44'); s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = '<circle cx="22" cy="22" r="20" fill="none" stroke="#B9572A" stroke-width="2"></circle><path d="M10 30 L18 18 L23 25 L27 19 L34 30 Z" fill="#B9572A"></path>';
-  return s;
+function strip() {
+  return el('img', { class: 'watercolor strip', src: '/assets/watercolor.webp', alt: '' });
 }
 
 function notFound() {
-  mount(app, topbar(),
-    el('h1', { class: 'h1' }, 'Hmm.'),
-    el('div', { class: 'error' }, 'We couldn’t find that RSVP link. Check that you copied the whole link from your invite, or text Nate or Kori.'),
+  mount(app, strip(),
+    el('div', { class: 'center stack' },
+      el('div', { class: 'eyebrow' }, 'Nate & Kori · June 12, 2027'),
+      el('h1', { class: 'h1' }, 'Hmm.')),
+    el('div', { class: 'error' }, 'We couldn’t find that RSVP link. Check that you copied the whole link from your invitation, or text Nate or Kori.'),
     el('a', { class: 'btn push', href: '/' }, 'Go to the homepage'));
 }
 
@@ -33,13 +27,13 @@ function render() {
     const a = state.answers[g.id];
     const choose = (v) => () => { state.answers[g.id] = v; state.error = ''; render(); };
     return el('div', { class: 'guest-row', role: 'group', 'aria-label': g.name },
-      el('span', { style: 'font-weight: 600' }, guests.length > 1 ? firstName(g.name) : g.name),
+      el('span', { class: 'who' }, guests.length > 1 ? firstName(g.name) : g.name),
       el('span', { class: 'seg' },
-        el('button', { class: 'btn', type: 'button', 'aria-pressed': a === true ? 'true' : 'false', onclick: choose(true) }, 'Going'),
-        el('button', { class: 'btn', type: 'button', 'aria-pressed': a === false ? 'true' : 'false', onclick: choose(false) }, 'Can’t')));
+        el('button', { class: 'btn quiet', type: 'button', 'aria-pressed': a === true ? 'true' : 'false', onclick: choose(true) }, 'Accepts'),
+        el('button', { class: 'btn quiet', type: 'button', 'aria-pressed': a === false ? 'true' : 'false', onclick: choose(false) }, 'Declines')));
   });
 
-  const plusOne = inv.plus_one_allowed ? el('div', { class: 'stack' },
+  const plusOne = inv.plus_one_allowed ? el('div', { class: 'stack', style: 'padding-bottom: 12px' },
     el('label', { class: 'check' },
       el('input', { type: 'checkbox', checked: state.plusOne, onchange: (e) => { state.plusOne = e.target.checked; render(); } }),
       'Bringing a plus-one'),
@@ -48,23 +42,19 @@ function render() {
       value: state.plusOneName, oninput: (e) => { state.plusOneName = e.target.value; }
     }) : null) : null;
 
-  const answered = inv.responded_at ? el('div', { class: 'notice', role: 'status' },
+  const answered = inv.responded_at ? el('div', { class: 'notice center', role: 'status' },
     state.justSent ? 'Got it, thank you! ' : 'We have your RSVP. ',
     'You can change it here anytime before the big day.') : null;
 
   mount(app,
-    topbar(),
+    strip(),
+    el('div', { class: 'center' },
+      el('div', { class: 'eyebrow' }, `Nate & Kori · ${inv.wedding_date ? shortDate(inv.wedding_date) : 'June 12, 2027'}`),
+      el('h1', { class: 'h1', style: 'font-size: 34px; margin-top: 8px' }, inv.household),
+      el('p', { class: 'serif', style: 'margin: 6px 0 0; font-size: 19px; letter-spacing: 0.03em' },
+        guests.length > 1 ? `Will you join us? Party of ${guests.length}.` : 'Will you join us?')),
     answered,
-    el('div', { class: 'ticket' },
-      el('div', { class: 'ticket-head' },
-        el('div', {},
-          el('div', { class: 'eyebrow', style: 'color: #8A4320' }, `RSVP · Party of ${guests.length}`),
-          el('h1', { class: 'ticket-title' }, inv.household)),
-        stamp()),
-      el('div', { class: 'ticket-body' },
-        el('p', { class: 'small', style: 'margin: 8px 0 0' }, inv.wedding_date ? longDate(inv.wedding_date) : ''),
-        rows)),
-    plusOne,
+    el('div', { class: 'ruled' }, rows, plusOne),
     el('label', { class: 'field' }, 'Notes for us',
       el('textarea', {
         class: 'textarea', rows: '3', maxlength: '2000', placeholder: 'Allergies, song requests, trail mix opinions…',
@@ -72,7 +62,7 @@ function render() {
       }, state.note)),
     state.error ? el('div', { class: 'error', role: 'alert' }, state.error) : null,
     el('button', { class: 'btn solid big push', type: 'button', disabled: state.saving, onclick: submit }, state.saving ? 'Sending…' : 'Send RSVP'),
-    el('div', { class: 'small center' }, 'Plans change. This link works until the big day.'));
+    el('div', { class: 'serif center', style: 'font-size: 17px' }, 'Plans change. This link works until the big day.'));
 }
 
 async function submit() {
